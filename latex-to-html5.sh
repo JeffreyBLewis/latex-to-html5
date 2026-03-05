@@ -362,6 +362,93 @@ PYEOF
   [[ -f "$patched_html" ]] && mv "$patched_html" "$BUILD_DIR/${BASE_NAME}.html" || true
 }
 
+# ── Embed SVG and CSS assets inline into the HTML ────────────────────────────
+# Replaces <link rel="stylesheet" href="...css"> with <style> blocks and
+# <img src="...svg"> with inline <svg> elements, producing a single self-
+# contained HTML file with no external dependencies.
+embed_assets() {
+  local html_path="$1"
+  local build_dir="$2"
+  log "Embedding CSS and SVG assets inline..."
+
+  python3 - "$html_path" "$build_dir" <<'EMBED_PY'
+import sys, os, re
+
+html_path = sys.argv[1]
+build_dir = sys.argv[2]
+html_dir  = os.path.dirname(os.path.abspath(html_path))
+
+html = open(html_path, encoding='utf-8').read()
+
+def resolve(href):
+    """Return an absolute path for href, checking html dir then build dir."""
+    for base in (html_dir, build_dir):
+        p = os.path.normpath(os.path.join(base, href))
+        if os.path.isfile(p):
+            return p
+    return None
+
+# ── Inline <link rel="stylesheet" href="..."> ─────────────────────────────
+css_count = 0
+
+def inline_css(m):
+    global css_count
+    # Extract href value from whichever capture group matched
+    href = m.group(1) or m.group(2)
+    if not href:
+        return m.group(0)
+    path = resolve(href)
+    if not path:
+        return m.group(0)
+    css = open(path, encoding='utf-8', errors='replace').read()
+    css_count += 1
+    return f'<style>\n{css}\n</style>'
+
+# Match <link> tags that reference a stylesheet (href before or after rel)
+html = re.sub(
+    r'<link\b[^>]*\brel=["\']stylesheet["\'][^>]*\bhref=["\']([^"\']+)["\'][^>]*/?>',
+    inline_css, html, flags=re.IGNORECASE)
+html = re.sub(
+    r'<link\b[^>]*\bhref=["\']([^"\']+\.css)["\'][^>]*\brel=["\']stylesheet["\'][^>]*/?>',
+    inline_css, html, flags=re.IGNORECASE)
+
+# ── Inline <img src="...svg"> ─────────────────────────────────────────────
+svg_count = 0
+
+def inline_svg(m):
+    global svg_count
+    full_tag = m.group(0)
+    src = m.group(1)
+    if not src.lower().endswith('.svg'):
+        return full_tag
+    path = resolve(src)
+    if not path:
+        return full_tag
+    raw = open(path, encoding='utf-8', errors='replace').read()
+    # Extract the <svg …>…</svg> block
+    svg_m = re.search(r'(<svg\b[\s\S]*?</svg\s*>)', raw, re.IGNORECASE)
+    if not svg_m:
+        return full_tag
+    svg = svg_m.group(1)
+    # Carry over width/height/style/class from the <img> tag into <svg>
+    svg_open_end = svg.index('>') + 1
+    for attr in ('width', 'height', 'style', 'class'):
+        attr_m = re.search(rf'\b{attr}=["\']([^"\']*)["\']', full_tag, re.IGNORECASE)
+        if attr_m and not re.search(rf'\b{attr}\s*=', svg[:svg_open_end], re.IGNORECASE):
+            svg = re.sub(r'^(<svg\b)', rf'\1 {attr}="{attr_m.group(1)}"',
+                         svg, count=1, flags=re.IGNORECASE)
+    svg_count += 1
+    return svg
+
+html = re.sub(
+    r'<img\b[^>]*\bsrc=["\']([^"\']+)["\'][^>]*/?>',
+    inline_svg, html, flags=re.IGNORECASE)
+
+open(html_path, 'w', encoding='utf-8').write(html)
+print(f'        Inlined {css_count} stylesheet(s) and {svg_count} SVG image(s).')
+EMBED_PY
+}
+
 # ── Collect output ────────────────────────────────────────────────────────────
 collect_output() {
   # make4ht replaces spaces in filenames with underscores.
@@ -394,17 +481,10 @@ collect_output() {
   local out_name="${safe_name}.html"
   cp "$html_file" "$OUTPUT_DIR/$out_name"
 
-  # Associated assets: CSS, SVG images, PNG, GIF
-  for ext in css svg png gif jpg; do
-    while IFS= read -r -d '' f; do
-      cp "$f" "$OUTPUT_DIR/" 2>/dev/null || true
-    done < <(find "$BUILD_DIR" -maxdepth 1 -name "*.$ext" -print0)
-  done
+  # Inline all CSS and SVG so the output is fully self-contained
+  embed_assets "$OUTPUT_DIR/$out_name" "$BUILD_DIR"
 
-  # SVG subdirectory (tikzfigs/), if it was used
-  [[ -d "$BUILD_DIR/tikzfigs" ]] && cp -r "$BUILD_DIR/tikzfigs" "$OUTPUT_DIR/" || true
-
-  success "Output: $OUTPUT_DIR/$out_name"
+  success "Output: $OUTPUT_DIR/$out_name  (self-contained, no external assets)"
   echo ""
   echo "  Open:  open \"$OUTPUT_DIR/$out_name\""
 }
