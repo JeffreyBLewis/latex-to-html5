@@ -1,0 +1,169 @@
+\documentclass[11pt]{article} 
+
+%\usepackage[onehalfspacing]{setspace} %onehalfspacing or doublespacing
+%\usepackage[T1]{fontenc} % Included this line and the next to change font, but can remove.
+%\renewcommand*\familydefault{\sfdefault}
+
+\usepackage{caption}
+\captionsetup{font=footnotesize}
+%\usepackage{pgfplots}
+%\pgfplotsset{compat=1.17}
+\usepackage{amsmath}
+\usepackage[dvipsnames]{xcolor}
+
+\usepackage{graphicx}
+\graphicspath{ {./graphs/} }
+\usepackage{tikz} 
+\usetikzlibrary{trees}
+\usetikzlibrary{matrix,decorations.pathreplacing} % Some commands for Tikz picture
+
+\usepackage{footmisc} % To adjust footnotes
+\renewcommand{\footnotelayout}{\hspace{.4em}} % To adjust space in footnote between number and text
+\usepackage{fancyhdr,calc}
+\pagestyle{fancy}
+\fancyheadoffset{1cm}
+\lhead{Notes Lesson 7a-1} % To make a header
+\rhead{Continuous Random Variables}
+\lfoot{\footnotesize PS 200A}
+\cfoot{}
+\rfoot{\thepage} % To put page number in right
+
+\newcommand\maybeeq{\overset{?}{=}}
+\usepackage{amssymb}
+\usepackage{geometry} 
+\geometry{
+  top=.8in,            % <-- you want to adjust this
+  inner=.8in,
+  outer=.8in,
+  bottom=.8in,
+}
+\usepackage{enumitem}
+\usepackage{parskip}  %No indentation
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+
+ 
+\usepackage[hidelinks=true]{hyperref}
+\hypersetup{colorlinks,breaklinks,
+        linkcolor=RoyalPurple,urlcolor=RoyalPurple,
+        anchorcolor=RoyalPurple,citecolor=RoyalPurple}
+
+\title{PS 200A \\ Probability and Inference for Social Science}
+\author{Professor Kathleen Bawn \\ UCLA}
+\date{Fall 2020}
+\begin{document}
+
+\pgfmathdeclarefunction{gauss}{2}{%
+  \pgfmathparse{1/(#2*sqrt(2*pi))*exp(-((x-#1)^2)/(2*#2^2))}%
+}
+
+\section*{Continuous Random Variables}
+Let's begin by thinking of about a discrete random variable: the outcome of the roll of a 6-sixed die.  The PMF for this variable, illustrated in Figure \ref{uni:d} is a constant, $p_X = \frac{1}{6}$, for integer values $x=1, \hdots 6$.   The probabilities are ``uniform'' in the sense that all values of $x$ are equally likely.
+\begin{figure}[h]
+%\centering
+\begin{subfigure}{1.7in}
+\caption{Discrete}
+\label{uni:d}
+\footnotesize
+\begin{tikzpicture}
+\draw  (0,0)--(7,0); %x axis
+\draw (0,0)--(0,2); %y axis
+\node [below left] at (7,0) {$x$};
+\node [left] at (0,1.5) {$p_X(x)$};
+%
+\draw [ultra thick] (1,0)--(1,0.6); %bars
+\draw [ultra thick] (2,0)--(2,0.6);
+\draw [ultra thick] (3,0)--(3,0.6);
+\draw [ultra thick] (4,0)--(4,0.6);
+\draw [ultra thick] (5,0)--(5,0.6);
+\draw [ultra thick] (6,0)--(6,0.6);
+%
+\node [below] at (1,0) {$1$}; %labels
+\node [below] at (2,0) {$2$};
+\node [below] at (3,0) {$3$};
+\node [below] at (4,0) {$4$};
+\node [below] at (5,0) {$5$};
+\node [below] at (6,0) {$6$};
+%
+\node [left] at (0,.6) {$\frac{1}{6}$};
+\node [darkgray,right] at (3.8,1.3) {\scriptsize{$p_X(x) = \frac{1}{6}$}};  
+\node [darkgray,right] at (4,1) {\scriptsize{ for $x = 1,2, \hdots 6$}}; 
+\draw [darkgray, thin, ->] (3.8,1.1)--(3.5,0.8);
+
+\end{tikzpicture}
+\end{subfigure}
+\hspace{4.5cm}
+\begin{subfigure}{1.7in}
+\caption{Continuous}
+\label{uni:c}
+\footnotesize
+\begin{tikzpicture}
+\draw  (-1,0)--(7,0); %x axis
+\draw (0,0)--(0,2); %y axis
+\node [below left] at (7,0) {$x$};
+\node [left] at (0,1.5) {$f_X(x)$};
+%
+\draw [very thick] (0,0)--(0,0.6); %pdf
+\draw [very thick] (0,.6)--(6,0.6);
+\draw [very thick] (6,0)--(6,0.6);
+\draw [very thick] (-1,0)--(0,0);
+\draw [very thick] (6,0)--(6.6,0);
+%
+\node [below] at (0,0) {$0$}; %labels
+\node [below] at (6,0) {$6$};
+%
+\node [left] at (0,.6) {$\frac{1}{6}$};
+\node [darkgray,right] at (5.8,1.3) {\scriptsize{$f_X(x) = \frac{1}{6}$}};  
+\node [darkgray,right] at (6,0.9) {\scriptsize{ for $0 \le x \le 6$}}; 
+\draw [darkgray, thin, ->] (5.8,1.1)--(5.5,0.8);
+\end{tikzpicture}
+\end{subfigure}
+\caption{Uniform Random Variables}
+\label{uni}
+\end{figure}
+
+Now think about the continuous version of a uniform random variable, which takes any \textit{real} value between $0$ and $6$.  As with the discrete version, each value is equally likely, but now the set of values is infinite, uncountably so.\footnote{Continuous random variables are tricky because real numbers are uncountable. No matter how close together two real numbers are, there will be an infinite number of other numbers in between them.}  
+
+The tricky thing with continuous random variables is that \textit{we do not assign probabilities to individual outcomes.}  We cannot know the probability that $X$ equals exactly $1$, or $4.3$ or any other number.  But we can find the probability that $X$ falls in a  given range.  The function we use to do this is the \textit{probability density function}, or PDF, illustrated in Figure \ref{uni:c}.  PDF's for continuous random variables are analogous to PMF's for discrete ones, but there is one critical difference:
+\begin{center}
+\fbox{The value of the PDF for $x^*$ is NOT the probability that $X=x^*$.}
+\end{center}
+We cannot just read probabilities of events directly from the PDF.  Instead, we find the probability that $X$ takes a value between $a$ and $b$ by calculating the area under the PDF between $a$ and $b$.  So if we want, for example, the probability that our continuous uniform random variable from above is between $3$ and $5$, we calculate the area under the PDF for this range, which is just base ($5-3=2$) times height ($\frac{1}{6}$) equals area ($\frac{1}{3}$)  for the blue rectangle in Figure \ref{prob}.
+
+\begin{figure}[h]
+\footnotesize
+\centering
+\begin{tikzpicture}
+\draw  (-1,0)--(7,0); %x axis
+\draw (0,0)--(0,2); %y axis
+\node [below left] at (7,0) {$x$};
+\node [left] at (0,1.5) {$f_X(x)$};
+%
+\draw [very thick] (0,0)--(0,0.6); %pdf
+\draw [very thick] (0,.6)--(6,0.6);
+\draw [very thick] (6,0)--(6,0.6);
+\draw [very thick] (-1,0)--(0,0);
+\draw [very thick] (6,0)--(6.6,0);
+%
+\node [below] at (0,0) {$0$}; %labels
+\node [blue, below] at (3,0) {$3$};
+\node [blue, below] at (5,0) {$5$};
+\node [below] at (6,0) {$6$};
+%
+\node [left] at (0,.6) {$\frac{1}{6}$};
+\node [darkgray,right] at (5.8,1.3) {\scriptsize{$f_X(x) = \frac{1}{6}$}};  
+\node [darkgray,right] at (6,0.9) {\scriptsize{ for $0 \le x \le6$}}; 
+\draw [darkgray, thin, ->] (5.8,1.1)--(5.6,0.8);
+%
+\draw [blue,fill=cyan] (3,0) rectangle (5,0.6);
+\node [blue, right] at (1.2,1.4) {\tiny{$\Pr(3 \le X \le 5)$}};
+\draw [blue, thin, ->] (2.7,1.2)--(3.4,0.7);
+\end{tikzpicture}
+\caption{The area under $f_X(x)$ over an interval  is the probability that $X$ falls within the interval.}
+\label{prob}
+\end{figure}
+
+Discrete or continuous, the probability of the sample space for any random variable must be one.  For the the discrete RV in Figure \ref{uni:d} we can check by adding up the probabilities for the six possible values the random variable can take.  For the continuous case, we simply calculate the area under the entire PDF: base of $6$ times height of $\frac{1}{6}$  is $1$. 
+
+ \end{document}

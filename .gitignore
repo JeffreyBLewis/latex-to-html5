@@ -1,0 +1,41 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+*.dvi
+*.xdv
+*.pdf
+*.ps
+*.eps
+
+# TeX4ht / make4ht output
+*.4ct
+*.4tc
+*.idv
+*.lg
+*.tmp
+*.xref
+*.css
+*.svg
+*.html
+*.htm
+
+# Script build directory
+.latex_html5_build/
+
+# macOS
+.DS_Store
+
+# Editor
+*.swp
+*~
+.vscode/
